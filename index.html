@@ -291,6 +291,13 @@
     .btn-outline { background-color: transparent; border: 1.5px solid var(--verde-scuro); color: var(--verde-scuro); margin-top: 8px; }
     .btn-whatsapp { background-color: #25D366; color: var(--bianco); margin-top: 10px; }
     .btn-whatsapp:hover { background-color: #1ebe5d; }
+    .btn-info {
+      width: auto;
+      display: inline-block;
+      margin-top: 8px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+    }
     .btn-mail { background-color: var(--verde-medio); color: var(--bianco); margin-top: 8px; }
     .btn-mail:hover { background-color: var(--verde-scuro); }
 
@@ -656,6 +663,10 @@
               <label for="evTempo">Tempo</label>
               <input type="text" id="evTempo" class="form-control" placeholder="Es. 10' + 5&quot;" />
             </div>
+          </div>
+          <div class="form-group">
+            <label for="evCosto">Costo</label>
+            <textarea id="evCosto" class="form-control" rows="3" placeholder="Es. 10 euro, soci del circolo 5 euro. Under 14 gratis."></textarea>
           </div>
           <div class="form-group">
             <label for="evDesc">Descrizione</label>
@@ -1390,12 +1401,20 @@
         if (ev.tempo) righe.push("⏱️ <strong>Tempo:</strong> " + escapeHtml(ev.tempo));
         const meta = righe.length ? '<div class="event-meta">' + righe.join("<br>") + "</div>" : "";
         const desc = ev.descrizione ? '<p class="desc">' + escapeHtml(ev.descrizione) + "</p>" : "";
+        const costo = ev.costo ? '<p class="desc"><strong>Costo:</strong> ' + escapeHtml(ev.costo) + "</p>" : "";
+        const info = prossimo
+          ? '<a class="btn btn-whatsapp btn-info" href="https://wa.me/393887396368?text=' +
+            encodeURIComponent("Ciao Circolo Scacchi Parabiago, vorrei informazioni su: " + (ev.nome || "il prossimo appuntamento")) +
+            '" target="_blank" rel="noopener noreferrer">Chiedi info via WhatsApp</a>'
+          : "";
         return '<div class="card' + (prossimo ? " highlight" : "") + '">' +
           badge +
           "<h3>" + escapeHtml(ev.nome) + "</h3>" +
           meta +
           desc +
+          costo +
           iscriviti +
+          info +
           "</div>";
       }).join("");
     }
@@ -1419,9 +1438,15 @@
     function riempiElencoModifica() {
       const box = document.getElementById("elencoModifica");
       if (!box) return;
-      const eventi = eventiTutti().slice().sort(function (a, b) {
+      const eventi = eventiTutti().filter(function (ev) {
+        return ev.data && !ePassato(ev.data);
+      }).sort(function (a, b) {
         return dataEvento(a.data) - dataEvento(b.data);
       });
+      if (!eventi.length) {
+        box.innerHTML = '<div class="riga-modifica"><span>Nessun prossimo evento da modificare.</span></div>';
+        return;
+      }
       box.innerHTML = eventi.map(function (ev) {
         const data = ev.data ? ev.data.split("-").reverse().join("/") : "";
         return '<div class="riga-modifica"><span>' + escapeHtml(ev.nome) +
@@ -1441,6 +1466,7 @@
       document.getElementById("evOra").value = ev.ora || "";
       document.getElementById("evTurni").value = ev.turni || "";
       document.getElementById("evTempo").value = ev.tempo || "";
+      document.getElementById("evCosto").value = ev.costo || "";
       document.getElementById("evDesc").value = ev.descrizione || "";
       document.getElementById("evLink").value = ev.link || "";
       document.getElementById("titoloModaleEvento").textContent = "Modifica evento";
@@ -1462,6 +1488,7 @@
         ora: document.getElementById("evOra").value,
         turni: document.getElementById("evTurni").value.trim(),
         tempo: document.getElementById("evTempo").value.trim(),
+        costo: document.getElementById("evCosto").value.trim(),
         descrizione: document.getElementById("evDesc").value.trim(),
         link: document.getElementById("evLink").value.trim()
       };
