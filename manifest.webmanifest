@@ -1,0 +1,16 @@
+{
+  "name": "Circolo Scacchi Parabiago",
+  "short_name": "La Torre",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#082622",
+  "icons": [
+    {
+      "src": "icona.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
