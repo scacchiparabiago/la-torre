@@ -1,6 +1,7 @@
 {
   "name": "Circolo Scacchi Parabiago",
   "short_name": "La Torre",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

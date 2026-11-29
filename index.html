@@ -183,6 +183,38 @@
       padding-left: 10px;
     }
 
+    .eventi-testata {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .eventi-testata h2.section-title {
+      margin-bottom: 0;
+      min-width: 0;
+    }
+
+    .btn-avvisami {
+      flex: none;
+      border: none;
+      background: var(--verde-acqua);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      line-height: 1.2;
+      padding: 10px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(14, 122, 100, 0.28);
+    }
+
+    .btn-avvisami.attivo {
+      background: var(--verde-scuro);
+      box-shadow: none;
+    }
+
     /* CARD */
     .card {
       background: var(--bianco);
@@ -625,7 +657,10 @@
          SEZIONE 1: EVENTI (SOLO PROSSIMI E STORICO)
     =========================================== -->
     <section id="sec-eventi" class="section active">
-      <h2 class="section-title">📅 Eventi e Tornei</h2>
+      <div class="eventi-testata">
+        <h2 class="section-title">📅 Eventi e Tornei</h2>
+        <button type="button" class="btn-avvisami" id="btnAvvisami" onclick="avvisami()">Avvisami</button>
+      </div>
 
       <div class="filter-bar">
         <button class="filter-btn active" onclick="filtraEventi('futuro', this)">Prossimi</button>
@@ -1310,6 +1345,115 @@
       renderEventi();
     };
 
+    function suIphoneNelBrowser() {
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const standalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+      return ios && !standalone;
+    }
+
+    function segnaAvvisiAttivi() {
+      const btn = document.getElementById("btnAvvisami");
+      if (!btn) return;
+      btn.classList.add("attivo");
+      btn.textContent = "Avvisi attivi";
+      btn.setAttribute("aria-pressed", "true");
+    }
+
+    function daBase64Url(testo) {
+      let s = String(testo || "").replace(/-/g, "+").replace(/_/g, "/");
+      while (s.length % 4) s += "=";
+      const bin = atob(s);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function chiediChiaveAvvisi() {
+      return new Promise(function (resolve) {
+        if (!INDIRIZZO_SEGRETERIA) {
+          resolve("");
+          return;
+        }
+        window.torreChiaveAvvisi = function (valore) { resolve(valore); };
+        const s = document.createElement("script");
+        const sep = INDIRIZZO_SEGRETERIA.indexOf("?") === -1 ? "?" : "&";
+        s.src = INDIRIZZO_SEGRETERIA + sep + "cosa=chiave&callback=torreChiaveAvvisi";
+        s.onerror = function () { resolve(""); };
+        document.body.appendChild(s);
+      });
+    }
+
+    function testoAvvisami(testo) {
+      const btn = document.getElementById("btnAvvisami");
+      if (btn && !btn.classList.contains("attivo")) btn.textContent = testo;
+    }
+
+    function avvisami() {
+      if (window._avvisoInCorso) return;
+      if (suIphoneNelBrowser()) {
+        alert("Su iPhone gli avvisi arrivano se il sito è sulla Home. Aggiungilo alla Home, aprile dall’icona e premi di nuovo Avvisami.");
+        return;
+      }
+      if (!window.Notification || !navigator.serviceWorker || !window.PushManager) {
+        alert("Questo browser non riceve gli avvisi. Su Android usa Chrome. Su iPhone aggiungi il sito alla Home e aprile dall’icona.");
+        return;
+      }
+      window._avvisoInCorso = true;
+      Notification.requestPermission().then(function (permesso) {
+        if (permesso !== "granted") {
+          alert("Avvisi non attivati. Puoi riattivarli dalle impostazioni del telefono per questo sito.");
+          return "";
+        }
+        testoAvvisami("Attendo...");
+        return chiediChiaveAvvisi();
+      }).then(function (chiave) {
+        if (!chiave) return;
+        if (typeof chiave !== "string" || chiave.charAt(0) !== "B") {
+          testoAvvisami("Avvisami");
+          alert("Gli avvisi non sono ancora collegati. Manca un aggiornamento della segreteria.");
+          return;
+        }
+        return navigator.serviceWorker.register("sw.js").then(function () {
+          return navigator.serviceWorker.ready;
+        }).then(function (reg) {
+          return reg.pushManager.getSubscription().then(function (esistente) {
+            if (esistente) return esistente;
+            return reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: daBase64Url(chiave)
+            });
+          });
+        });
+      }).then(function (sub) {
+        if (!sub) return;
+        const json = sub.toJSON();
+        inviaAllaSegreteria({
+          azione: "avviso",
+          iscrizione: {
+            endpoint: json.endpoint,
+            p256dh: json.keys && json.keys.p256dh,
+            auth: json.keys && json.keys.auth
+          }
+        });
+        try { localStorage.setItem("torre-avvisi", "1"); } catch (errore) {}
+        segnaAvvisiAttivi();
+      }).catch(function () {
+        testoAvvisami("Avvisami");
+        alert("Non sono riuscito ad attivare gli avvisi. Chiudi la pagina, riaprila e riprova.");
+      }).then(function () {
+        window._avvisoInCorso = false;
+      });
+    }
+
+    function preparaAvvisi() {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !window.Notification || Notification.permission !== "granted") return;
+      navigator.serviceWorker.register("sw.js").then(function (reg) {
+        return reg.pushManager.getSubscription();
+      }).then(function (sub) {
+        if (sub) segnaAvvisiAttivi();
+      }).catch(function () {});
+    }
+
     function caricaEventiPubblici() {
       if (!INDIRIZZO_SEGRETERIA) return;
       const sep = INDIRIZZO_SEGRETERIA.indexOf("?") === -1 ? "?" : "&";
@@ -1510,13 +1654,27 @@
         link: document.getElementById("evLink").value.trim()
       };
       if (!evento.nome || !evento.data) return;
+      const giaEsiste = eventiTutti().some(function (item) { return item.id === id; });
       const extra = leggiExtra();
       const idx = extra.findIndex(function (item) { return item.id === id; });
       if (idx >= 0) extra[idx] = evento;
       else extra.push(evento);
       localStorage.setItem(CHIAVE_EVENTI, JSON.stringify(extra));
       ignoraCaricamentoRemoto = true;
-      inviaAllaSegreteria({ azione: "eventi", eventi: extra });
+      const corpo = { azione: "eventi", eventi: extra };
+      if (!giaEsiste && evento.data && !ePassato(evento.data)) {
+        const dataIt = evento.data.split("-").reverse().join("/");
+        let dettaglio = evento.nome;
+        if (dataIt) dettaglio += " · " + dataIt;
+        if (evento.ora) dettaglio += " ore " + evento.ora;
+        if (evento.sede) dettaglio += " · " + evento.sede;
+        corpo.notifica = {
+          titolo: "Circolo Scacchi Parabiago",
+          testo: "Nuovo evento: " + dettaglio,
+          id: evento.id
+        };
+      }
+      inviaAllaSegreteria(corpo);
       e.target.reset();
       chiudiModaleEvento();
       filtroEventi = ePassato(evento.data) ? "passato" : "futuro";
@@ -1529,6 +1687,7 @@
 
     renderEventi();
     caricaEventiPubblici();
+    preparaAvvisi();
 
     function toggleMinore() {
       const isMinore = document.getElementById('checkMinore').checked;
