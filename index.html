@@ -332,28 +332,49 @@
 
     .evento-segreto {
       display: block;
-      margin: 22px auto 6px;
-      padding: 8px 14px;
+      margin: 18px auto 8px;
+      padding: 6px 12px;
       border: none;
       background: transparent;
-      color: #b7ccc7;
-      font-size: 16px;
-      letter-spacing: 3px;
+      color: #5f7772;
+      font-size: 22px;
+      letter-spacing: 4px;
       line-height: 1;
       cursor: pointer;
     }
 
-    .evento-segreto:hover { color: #9eb4ae; }
+    .evento-segreto:hover { color: #243633; }
+
+    .elenco-modifica {
+      margin: 0 0 14px;
+      max-height: 180px;
+      overflow: auto;
+      border: 1px solid var(--bordo);
+      border-radius: 8px;
+    }
+
+    .riga-modifica {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      font-size: 0.82rem;
+      border-bottom: 1px solid var(--bordo);
+    }
+
+    .riga-modifica:last-child { border-bottom: none; }
 
     .btn-modifica {
       width: auto;
       display: inline-block;
-      margin-top: 8px;
+      margin: 0;
       padding: 4px 10px;
       font-size: 0.75rem;
       background: transparent;
       color: var(--testo-grigio);
       border: 1px solid var(--bordo);
+      flex: 0 0 auto;
     }
 
     .btn-iscriviti { margin-top: 4px; }
@@ -605,7 +626,8 @@
       <div id="modaleEvento" class="modale" hidden onclick="if (event.target === this) chiudiModaleEvento()">
         <form class="modale-box" onsubmit="salvaEvento(event)">
           <h3 id="titoloModaleEvento">Aggiungi un evento</h3>
-          <p class="modale-nota">Compila solo quello che serve. Orario, turni e tempo, se li lasci vuoti, non compaiono sulla scheda.</p>
+          <p class="modale-nota">Compila solo quello che serve. Orario, turni e tempo, se li lasci vuoti, non compaiono sulla scheda. Per correggerne uno già messo, premi Modifica qui sotto.</p>
+          <div id="elencoModifica" class="elenco-modifica"></div>
           <input type="hidden" id="evId" />
           <div class="form-group">
             <label for="evNome">Nome dell'evento *</label>
@@ -1374,7 +1396,6 @@
           meta +
           desc +
           iscriviti +
-          '<button type="button" class="btn btn-modifica" onclick="modificaEvento(\'' + escapeHtml(ev.id) + '\')">Modifica</button>' +
           "</div>";
       }).join("");
     }
@@ -1391,7 +1412,23 @@
       form.reset();
       document.getElementById("evId").value = "";
       document.getElementById("titoloModaleEvento").textContent = "Aggiungi un evento";
+      riempiElencoModifica();
       document.getElementById("modaleEvento").hidden = false;
+    }
+
+    function riempiElencoModifica() {
+      const box = document.getElementById("elencoModifica");
+      if (!box) return;
+      const eventi = eventiTutti().slice().sort(function (a, b) {
+        return dataEvento(a.data) - dataEvento(b.data);
+      });
+      box.innerHTML = eventi.map(function (ev) {
+        const data = ev.data ? ev.data.split("-").reverse().join("/") : "";
+        return '<div class="riga-modifica"><span>' + escapeHtml(ev.nome) +
+          (data ? " · " + escapeHtml(data) : "") +
+          '</span><button type="button" class="btn btn-modifica" onclick="modificaEvento(\'' +
+          escapeHtml(ev.id) + '\')">Modifica</button></div>';
+      }).join("");
     }
 
     function modificaEvento(id) {
