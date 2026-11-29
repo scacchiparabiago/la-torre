@@ -1157,6 +1157,18 @@
         ora: "20:30",
         descrizione: "Serata di scacchi e convivialità al pub.",
         link: ""
+      },
+      {
+        id: "ev-1795953965089",
+        nome: "Pizzata!!!",
+        sede: "via Olona,  - Canegrate",
+        data: "2026-12-03",
+        ora: "19:30",
+        turni: "",
+        tempo: "",
+        costo: "Pizza ve la pagate voi, per i soci stuzzichini e bibite offerti dal circolo",
+        descrizione: "Giochiamo mangiando, mangiamo giocando! Una serata di condivisione e convavilita",
+        link: ""
       }
     ];
 
@@ -1402,7 +1414,7 @@
         const meta = righe.length ? '<div class="event-meta">' + righe.join("<br>") + "</div>" : "";
         const desc = ev.descrizione ? '<p class="desc">' + escapeHtml(ev.descrizione) + "</p>" : "";
         const costo = ev.costo ? '<p class="desc"><strong>Costo:</strong> ' + escapeHtml(ev.costo) + "</p>" : "";
-        const info = prossimo
+        const info = filtroEventi === "futuro"
           ? '<a class="btn btn-whatsapp btn-info" href="https://wa.me/393887396368?text=' +
             encodeURIComponent("Ciao Circolo Scacchi Parabiago, vorrei informazioni su: " + (ev.nome || "il prossimo appuntamento")) +
             '" target="_blank" rel="noopener noreferrer">Chiedi info via WhatsApp</a>'
