@@ -330,6 +330,32 @@
 
     .btn-aggiungi[hidden] { display: none !important; }
 
+    .evento-segreto {
+      display: block;
+      margin: 22px auto 6px;
+      padding: 8px 14px;
+      border: none;
+      background: transparent;
+      color: #b7ccc7;
+      font-size: 16px;
+      letter-spacing: 3px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .evento-segreto:hover { color: #9eb4ae; }
+
+    .btn-modifica {
+      width: auto;
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      background: transparent;
+      color: var(--testo-grigio);
+      border: 1px solid var(--bordo);
+    }
+
     .btn-iscriviti { margin-top: 4px; }
 
     .eventi-vuoti {
@@ -573,25 +599,21 @@
         <button class="filter-btn" onclick="filtraEventi('passato', this)">Storico</button>
       </div>
 
-      <div id="areaGestori" class="area-gestori">
-        <div id="googleAccedi"></div>
-        <button type="button" id="accessoGestoriFallback" class="accesso-gestori" onclick="accessoGestoriNonCollegato()">Accesso gestori</button>
-        <p id="gestoreStato" class="gestore-stato" hidden></p>
-      </div>
-      <button type="button" id="btnAggiungiEvento" class="btn btn-outline btn-aggiungi" onclick="apriModaleEvento()" hidden>＋ Aggiungi evento</button>
       <div id="listaEventi"></div>
+      <button type="button" class="evento-segreto" onclick="apriModaleEvento()" aria-label="Aggiungi evento">···</button>
 
       <div id="modaleEvento" class="modale" hidden onclick="if (event.target === this) chiudiModaleEvento()">
         <form class="modale-box" onsubmit="salvaEvento(event)">
-          <h3>Aggiungi un evento</h3>
-          <p class="modale-nota">Inserisci nome, sede, data e descrizione. Se incolli un link, sulla scheda compare «Iscriviti subito».</p>
+          <h3 id="titoloModaleEvento">Aggiungi un evento</h3>
+          <p class="modale-nota">Compila solo quello che serve. Orario, turni e tempo, se li lasci vuoti, non compaiono sulla scheda.</p>
+          <input type="hidden" id="evId" />
           <div class="form-group">
             <label for="evNome">Nome dell'evento *</label>
             <input type="text" id="evNome" class="form-control" required placeholder="Es. Scacchi in oratorio" />
           </div>
           <div class="form-group">
-            <label for="evSede">Sede *</label>
-            <input type="text" id="evSede" class="form-control" required placeholder="Es. Oratorio di San Vittore Olona" />
+            <label for="evSede">Sede</label>
+            <input type="text" id="evSede" class="form-control" placeholder="Es. Oratorio di San Vittore Olona" />
           </div>
           <div class="row-2">
             <div class="form-group">
@@ -599,13 +621,23 @@
               <input type="date" id="evData" class="form-control" required />
             </div>
             <div class="form-group">
-              <label for="evOra">Ora</label>
+              <label for="evOra">Orario</label>
               <input type="time" id="evOra" class="form-control" />
             </div>
           </div>
+          <div class="row-2">
+            <div class="form-group">
+              <label for="evTurni">Turni</label>
+              <input type="text" id="evTurni" class="form-control" placeholder="Es. 7" />
+            </div>
+            <div class="form-group">
+              <label for="evTempo">Tempo</label>
+              <input type="text" id="evTempo" class="form-control" placeholder="Es. 10' + 5&quot;" />
+            </div>
+          </div>
           <div class="form-group">
-            <label for="evDesc">Descrizione *</label>
-            <input type="text" id="evDesc" class="form-control" required placeholder="Es. Giornata di scacchi in oratorio" />
+            <label for="evDesc">Descrizione</label>
+            <input type="text" id="evDesc" class="form-control" placeholder="Es. Giornata di scacchi in oratorio" />
           </div>
           <div class="form-group">
             <label for="evLink">Link iscrizione (Vesus o altro)</label>
@@ -1058,6 +1090,7 @@
 
     const EVENTI_BASE = [
       {
+        id: "ev-lezione",
         nome: "Lezione Aperta e Simultanea",
         sede: "Oratorio Maschile di Canegrate",
         data: "2026-11-21",
@@ -1066,6 +1099,7 @@
         link: ""
       },
       {
+        id: "ev-ronel",
         nome: "Scacchi in Oratorio con Don Ronel",
         sede: "Oratorio Centro Parabiago",
         data: "2026-11-29",
@@ -1074,6 +1108,7 @@
         link: ""
       },
       {
+        id: "ev-vittore",
         nome: "Scacchi in oratorio",
         sede: "Oratorio di San Vittore Olona",
         data: "2026-12-13",
@@ -1082,6 +1117,7 @@
         link: ""
       },
       {
+        id: "ev-blitz",
         nome: "Torneo Blitz 3 Beer",
         sede: "Lions Pub Parabiago",
         data: "2026-11-11",
@@ -1235,10 +1271,34 @@
     function leggiExtra() {
       try {
         const lista = JSON.parse(localStorage.getItem(CHIAVE_EVENTI) || "[]");
-        return Array.isArray(lista) ? lista : [];
+        if (!Array.isArray(lista)) return [];
+        let cambiato = false;
+        lista.forEach(function (ev) {
+          if (!ev.id) {
+            ev.id = "ev-" + Math.random().toString(36).slice(2, 10);
+            cambiato = true;
+          }
+        });
+        if (cambiato) localStorage.setItem(CHIAVE_EVENTI, JSON.stringify(lista));
+        return lista;
       } catch (errore) {
         return [];
       }
+    }
+
+    function eventiTutti() {
+      const extra = leggiExtra();
+      const perId = {};
+      extra.forEach(function (ev) { perId[ev.id] = ev; });
+      const idBase = {};
+      const uniti = EVENTI_BASE.map(function (ev) {
+        idBase[ev.id] = true;
+        return perId[ev.id] || ev;
+      });
+      extra.forEach(function (ev) {
+        if (!idBase[ev.id]) uniti.push(ev);
+      });
+      return uniti;
     }
 
     function dataEvento(iso) {
@@ -1279,7 +1339,7 @@
     function renderEventi() {
       const lista = document.getElementById("listaEventi");
       if (!lista) return;
-      const eventi = EVENTI_BASE.concat(leggiExtra());
+      const eventi = eventiTutti();
       const futuri = eventi.filter(ev => !ePassato(ev.data)).sort((a, b) => dataEvento(a.data) - dataEvento(b.data));
       const passati = eventi.filter(ev => ePassato(ev.data)).sort((a, b) => dataEvento(b.data) - dataEvento(a.data));
       const visibili = filtroEventi === "futuro" ? futuri : passati;
@@ -1301,13 +1361,20 @@
         const iscriviti = href
           ? '<a class="btn btn-primary btn-iscriviti" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">Iscriviti subito</a>'
           : "";
+        const righe = [];
+        if (ev.sede) righe.push("📍 <strong>Sede:</strong> " + escapeHtml(ev.sede));
+        if (ev.data) righe.push("🗓️ <strong>Data:</strong> " + escapeHtml(formattaDataEvento(ev)));
+        if (ev.turni) righe.push("♟️ <strong>Turni:</strong> " + escapeHtml(ev.turni));
+        if (ev.tempo) righe.push("⏱️ <strong>Tempo:</strong> " + escapeHtml(ev.tempo));
+        const meta = righe.length ? '<div class="event-meta">' + righe.join("<br>") + "</div>" : "";
+        const desc = ev.descrizione ? '<p class="desc">' + escapeHtml(ev.descrizione) + "</p>" : "";
         return '<div class="card' + (prossimo ? " highlight" : "") + '">' +
           badge +
           "<h3>" + escapeHtml(ev.nome) + "</h3>" +
-          '<div class="event-meta">📍 <strong>Sede:</strong> ' + escapeHtml(ev.sede) +
-          "<br>🗓️ <strong>Data:</strong> " + escapeHtml(formattaDataEvento(ev)) + "</div>" +
-          '<p class="desc">' + escapeHtml(ev.descrizione) + "</p>" +
+          meta +
+          desc +
           iscriviti +
+          '<button type="button" class="btn btn-modifica" onclick="modificaEvento(\'' + escapeHtml(ev.id) + '\')">Modifica</button>' +
           "</div>";
       }).join("");
     }
@@ -1320,7 +1387,26 @@
     }
 
     function apriModaleEvento() {
-      if (!gestoreAttivo()) return;
+      const form = document.querySelector("#modaleEvento form");
+      form.reset();
+      document.getElementById("evId").value = "";
+      document.getElementById("titoloModaleEvento").textContent = "Aggiungi un evento";
+      document.getElementById("modaleEvento").hidden = false;
+    }
+
+    function modificaEvento(id) {
+      const ev = eventiTutti().find(function (item) { return item.id === id; });
+      if (!ev) return;
+      document.getElementById("evId").value = ev.id;
+      document.getElementById("evNome").value = ev.nome || "";
+      document.getElementById("evSede").value = ev.sede || "";
+      document.getElementById("evData").value = ev.data || "";
+      document.getElementById("evOra").value = ev.ora || "";
+      document.getElementById("evTurni").value = ev.turni || "";
+      document.getElementById("evTempo").value = ev.tempo || "";
+      document.getElementById("evDesc").value = ev.descrizione || "";
+      document.getElementById("evLink").value = ev.link || "";
+      document.getElementById("titoloModaleEvento").textContent = "Modifica evento";
       document.getElementById("modaleEvento").hidden = false;
     }
 
@@ -1330,24 +1416,26 @@
 
     function salvaEvento(e) {
       e.preventDefault();
-      if (!gestoreAttivo()) return;
+      const id = document.getElementById("evId").value || ("ev-" + Date.now());
       const evento = {
+        id: id,
         nome: document.getElementById("evNome").value.trim(),
         sede: document.getElementById("evSede").value.trim(),
         data: document.getElementById("evData").value,
         ora: document.getElementById("evOra").value,
+        turni: document.getElementById("evTurni").value.trim(),
+        tempo: document.getElementById("evTempo").value.trim(),
         descrizione: document.getElementById("evDesc").value.trim(),
         link: document.getElementById("evLink").value.trim()
       };
+      if (!evento.nome || !evento.data) return;
       const extra = leggiExtra();
-      extra.push(evento);
+      const idx = extra.findIndex(function (item) { return item.id === id; });
+      if (idx >= 0) extra[idx] = evento;
+      else extra.push(evento);
       localStorage.setItem(CHIAVE_EVENTI, JSON.stringify(extra));
       ignoraCaricamentoRemoto = true;
-      inviaAllaSegreteria({
-        azione: "evento",
-        token: sessionStorage.getItem("torre-gestore-token") || "",
-        evento: evento
-      });
+      inviaAllaSegreteria({ azione: "eventi", eventi: extra });
       e.target.reset();
       chiudiModaleEvento();
       filtroEventi = ePassato(evento.data) ? "passato" : "futuro";
@@ -1360,7 +1448,6 @@
 
     renderEventi();
     caricaEventiPubblici();
-    avviaAccessoGoogle();
 
     function toggleMinore() {
       const isMinore = document.getElementById('checkMinore').checked;
