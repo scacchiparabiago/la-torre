@@ -785,8 +785,19 @@
         </div>
 
         <div class="form-group">
-          <label for="indirizzo">Indirizzo di Residenza (Via, N., CAP, Città) *</label>
-          <input type="text" id="indirizzo" class="form-control" required placeholder="Es. Via Roma 10, 20015 Parabiago (MI)" />
+          <label for="indirizzo">Indirizzo di Residenza (Via e numero) *</label>
+          <input type="text" id="indirizzo" class="form-control" required placeholder="Es. Via Roma 10" />
+        </div>
+
+        <div class="row-2">
+          <div class="form-group">
+            <label for="cap">CAP</label>
+            <input type="text" id="cap" class="form-control" inputmode="numeric" maxlength="5" placeholder="Es. 20015" />
+          </div>
+          <div class="form-group">
+            <label for="citta">Città</label>
+            <input type="text" id="citta" class="form-control" placeholder="Es. Parabiago (MI)" />
+          </div>
         </div>
 
         <div class="row-2">
@@ -1756,6 +1767,8 @@
       const categoria = document.getElementById('categoria').value;
       const cf = document.getElementById('codiceFiscale').value.trim().toUpperCase();
       const indirizzo = document.getElementById('indirizzo').value.trim();
+      const cap = document.getElementById('cap').value.trim();
+      const citta = document.getElementById('citta').value.trim();
       const telefono = document.getElementById('telefono').value.trim();
       const email = document.getElementById('email').value.trim();
 
@@ -1836,6 +1849,7 @@
       doc.text("Categoria: " + categoria, 15, y); y += 7;
       doc.text("Codice Fiscale: " + cf, 15, y); y += 7;
       doc.text("Residenza: " + indirizzo, 15, y); y += 7;
+      doc.text("CAP: " + (cap || "Non indicato") + "    Città: " + (citta || "Non indicata"), 15, y); y += 7;
       doc.text("Telefono: " + telefono + "   |   Email: " + email, 15, y); y += 12;
 
       if (isMinore) {
@@ -1896,9 +1910,11 @@
         "Categoria: " + categoria + "\n" +
         "Codice fiscale: " + cf + "\n" +
         "Residenza: " + indirizzo + "\n" +
+        "CAP: " + (cap || "Non indicato") + "\n" +
+        "Città: " + (citta || "Non indicata") + "\n" +
         "Telefono: " + telefono + "\n" +
         "Email: " + email + "\n" +
-        (isMinore ? "Genitore/tutore: " + genNome + " " + genCognome + " (" + genCF + ")\n" : "") +
+        (isMinore ? "Genitore/tutore: " + genNome + " " + genCognome + " (" + genCF + ")" + (genTel ? ", tel. " + genTel : "") + "\n" : "") +
         "Circolo: " + testoCircolo + "\n" +
         "FSI: " + testoFSI + "\n" +
         "Istruttore: " + testoIstruttore + "\n" +
@@ -1921,9 +1937,21 @@
         alert("Inserisci almeno Nome e Cognome prima di inviare l'email.");
         return;
       }
-      const cf = document.getElementById('codiceFiscale').value.trim().toUpperCase();
+      const dataNascita = document.getElementById('dataNascita').value;
+      const luogoNascita = document.getElementById('luogoNascita').value.trim();
       const cittadinanza = document.getElementById('cittadinanza').value.trim();
       const categoria = document.getElementById('categoria').value || "Non indicata";
+      const cf = document.getElementById('codiceFiscale').value.trim().toUpperCase();
+      const indirizzo = document.getElementById('indirizzo').value.trim();
+      const cap = document.getElementById('cap').value.trim();
+      const citta = document.getElementById('citta').value.trim();
+      const telefono = document.getElementById('telefono').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const isMinore = document.getElementById('checkMinore').checked;
+      const genNome = document.getElementById('genNome').value.trim();
+      const genCognome = document.getElementById('genCognome').value.trim();
+      const genCF = document.getElementById('genCF').value.trim().toUpperCase();
+      const genTel = document.getElementById('genTel').value.trim();
 
       const voceCircolo = leggiVoce('gruppoCircolo');
       const voceFSI = leggiVoce('gruppoFSI');
@@ -1938,15 +1966,28 @@
         + (voceIstruttore ? voceIstruttore.importo : 0)
         + (voceArbitro ? voceArbitro.importo : 0);
       const liberaFoto = document.getElementById('checkFoto').checked ? "ACCONSENTE" : "NON ACCONSENTE";
+      const rigaGenitore = isMinore
+        ? "- Genitore/Tutore: " + (genNome || "Non indicato") + " " + (genCognome || "") + "\n" +
+          "- Codice Fiscale Genitore: " + (genCF || "Non indicato") + "\n" +
+          "- Telefono Genitore: " + (genTel || "Non indicato") + "\n"
+        : "";
 
       const oggetto = encodeURIComponent("Richiesta Tesseramento 2027 - " + nome + " " + cognome);
       const corpo = encodeURIComponent(
         "Buongiorno Segreteria Circolo Scacchi Parabiago,\n\n" +
         "invio i miei dati per il tesseramento 2027:\n" +
         "- Nome e Cognome: " + nome + " " + cognome + "\n" +
-        "- Codice Fiscale: " + cf + "\n" +
-        "- Cittadinanza: " + cittadinanza + "\n" +
+        "- Data di nascita: " + (dataNascita || "Non indicata") + "\n" +
+        "- Luogo di nascita: " + (luogoNascita || "Non indicato") + "\n" +
+        "- Cittadinanza: " + (cittadinanza || "Non indicata") + "\n" +
         "- Categoria: " + categoria + "\n" +
+        "- Codice Fiscale: " + (cf || "Non indicato") + "\n" +
+        "- Indirizzo: " + (indirizzo || "Non indicato") + "\n" +
+        "- CAP: " + (cap || "Non indicato") + "\n" +
+        "- Città: " + (citta || "Non indicata") + "\n" +
+        "- Telefono: " + (telefono || "Non indicato") + "\n" +
+        "- Email: " + (email || "Non indicata") + "\n" +
+        rigaGenitore +
         "- Ammissione Circolo: " + testoCircolo + "\n" +
         "- Tessera FSI: " + testoFSI + "\n" +
         "- Tessera Istruttore: " + testoIstruttore + "\n" +
